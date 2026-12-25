@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Pixel-3D Scene Template v3 (Full Production)</title>
+<!--
+  ==============================================================================
+  AGENT BLUEPRINT v3 — READ THIS FIRST BEFORE EDITING
+  ==============================================================================
+  Included Systems:
+    1. Stepped 3-Band Toon Shading + Inverted-Hull Pixel Silhouette Outlines
+    2. 4×4 Bayer Ordered Dither Dissolve (fades outer shell to reveal internals)
+    3. Dual Camera: 3D Perspective + 2D Orthographic Cutaway
+    4. Visual Storytelling FX: Firing Pulse Glow, Pixel Particles, 3D Acoustic Rings, Speed Lines
+    5. Pixel HUD: Typewriter Title, LED RPM Bar, Vertical G-Force Meter, Frequency Spectrum, SVG Leader Lines
+    6. Shared Deterministic Telemetry Curve (`getTelemetry(t)`) + `window.seekTo(t)` + `window.getMeta()`
+
+  How to customize for a new mechanism (4 steps):
+    1. Edit `CONFIG` (mode: 'sharp' 360×640 or 'retro' 270×480, duration, bpm, palette).
+    2. Replace geometry inside `buildMechanism()` (keep `shell`, `base`, `core`, `top`, `piston`).
+    3. Tune `getTelemetry(t)` to match your target RPM / G-force / beat structure.
+    4. Keep everything deterministic (NO Math.random() / Date.now() inside renderAtTime).
+  ==============================================================================
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #06090E;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100vh;
+    overflow: hidden;
+    font-family: "Silkscreen", "Courier New", monospace;
+    color: #F4F7FA;
+  }
+  .stage {
+    position: relative;
+    width: 360px;
+    height: 640px;
+    transform-origin: center;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    overflow: hidden;
+    background: #0E131B;
+    box-shadow: 0 0 0 2px #1B2432;
+  }
+  canvas {
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    display: block;
+  }
+  .vignette {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(circle at center, transparent 58%, rgba(5, 8, 12, 0.55) 100%);
+  }
+
+  /* SVG Leader Lines Layer */
+  .leader-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  .label-overlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .part-label {
+    position: absolute;
+    font-size: 9px;
+    font-weight: 700;
+    color: #F4F7FA;
+    background: rgba(14, 19, 27, 0.9);
+    border: 1px solid #FF9820;
+    padding: 2px 5px;
+    white-space: nowrap;
+    transform: translate(-50%, -50%);
+    opacity: 0;
+    text-shadow: 1px 1px 0 #000;
+  }
+
+  /* Main Pixel HUD */
+  .hud {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    padding: 16px 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .hud-top {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 7px;
+  }
+  .title {
+    font-family: "Press Start 2P", "Silkscreen", monospace;
+    text-align: center;
+    font-size: 11px;
+    line-height: 1.5;
+    letter-spacing: 0.4px;
+    text-shadow: 2px 2px 0 #000, -1px -1px 0 #000;
+    min-height: 34px;
+  }
+  .accent { color: #FF9820; }
+  .badge {
+    background: rgba(255, 152, 32, 0.2);
+    border: 2px solid #FF9820;
+    color: #FF9820;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 8px;
+    letter-spacing: 1px;
+    text-shadow: 1px 1px 0 #000;
+    opacity: 0;
+  }
+
+  /* LED RPM Shift Light Bar */
+  .rpm-bar {
+    display: flex;
+    gap: 3px;
+    background: rgba(10, 14, 20, 0.85);
+    padding: 4px 6px;
+    border: 1px solid #2A3546;
+  }
+  .led {
+    width: 12px;
+    height: 6px;
+    background: #1B2432;
+  }
+  .led.on-green { background: #2ECC71; box-shadow: 0 0 4px #2ECC71; }
+  .led.on-amber { background: #FF9820; box-shadow: 0 0 4px #FF9820; }
+  .led.on-red   { background: #E8453C; box-shadow: 0 0 5px #E8453C; }
+
+  /* Vertical G-Force Meter (Right Side during Cutaway) */
+  .g-meter-wrap {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    opacity: 0;
+  }
+  .g-meter-track {
+    width: 14px;
+    height: 120px;
+    background: rgba(14, 19, 27, 0.85);
+    border: 1px solid #3298FF;
+    position: relative;
+    overflow: hidden;
+  }
+  .g-meter-fill {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 50%;
+    background: linear-gradient(to top, #3298FF, #FF9820, #E8453C);
+  }
+  .g-meter-val {
+    font-size: 9px;
+    font-weight: 700;
+    color: #FF9820;
+    text-shadow: 1px 1px 0 #000;
+  }
+
+  /* Bottom Telemetry & Frequency Spectrum */
+  .hud-bottom {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .spectrum-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    background: rgba(10, 14, 20, 0.82);
+    border: 1px solid #2A3546;
+    padding: 5px 6px;
+    opacity: 0;
+  }
+  .spectrum-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 8px;
+    color: #B7C4D4;
+  }
+  .spectrum-bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 36px;
+  }
+  .spec-bar {
+    flex: 1;
+    background: #3298FF;
+    min-height: 2px;
+  }
+  .spec-bar.scream {
+    background: #FF9820;
+  }
+  .telemetry-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    font-size: 10px;
+    font-weight: 700;
+    text-shadow: 2px 2px 0 #000;
+  }
+  .telemetry-box {
+    background: rgba(14, 19, 27, 0.78);
+    border-left: 3px solid #3298FF;
+    padding: 4px 7px;
+    line-height: 1.35;
+  }
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <canvas id="glcanvas"></canvas>
+  <div class="vignette"></div>
+
+  <!-- SVG Leader Lines -->
+  <svg class="leader-svg" id="leader-svg" viewBox="0 0 360 640" preserveAspectRatio="none"></svg>
+
+  <!-- 2D Projected Labels for Exploded View -->
+  <div class="label-overlay">
+    <div class="part-label" id="lbl-top">CAM COVER</div>
+    <div class="part-label" id="lbl-core">ROTOR CORE</div>
+    <div class="part-label" id="lbl-base">CRANK BLOCK</div>
+  </div>
+
+  <!-- Vertical G-Force Meter -->
+  <div class="g-meter-wrap" id="g-meter">
+    <div class="g-meter-val" id="g-val">6,000 G</div>
+    <div class="g-meter-track"><div class="g-meter-fill" id="g-fill"></div></div>
+    <div class="g-meter-val" style="color:#B7C4D4">LOAD</div>
+  </div>
+
+  <!-- Pixel HUD -->
+  <div class="hud">
+    <div class="hud-top">
+      <div class="rpm-bar" id="rpm-bar"></div>
+      <div class="title" id="hud-title"></div>
+      <div class="badge" id="hud-badge">SLOW-MO X1/10</div>
+    </div>
+
+    <div class="hud-bottom">
+      <div class="spectrum-wrap" id="spectrum-wrap">
+        <div class="spectrum-head">
+          <span>10 HZ</span>
+          <span style="color:#FF9820">HUMAN SCREAM BAND</span>
+          <span>2,500 HZ</span>
+        </div>
+        <div class="spectrum-bars" id="spectrum-bars"></div>
+      </div>
+      <div class="telemetry-row">
+        <div class="telemetry-box" id="hud-telemetry">RPM 18,000 | GEAR 7</div>
+        <div id="hud-mode">SHARP 360x640</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+  }
+}
+</script>
+<script type="module">
+import * as THREE from 'three';
+
+// =============================================================================
+// 1) CONFIG — RESOLUTION, TIMING, PALETTE
+// =============================================================================
+const PRESETS = {
+  retro: { width: 270, height: 480, label: 'RETRO 270x480' }, // 4× -> 1080×1920
+  sharp: { width: 360, height: 640, label: 'SHARP 360x640' }  // 3× -> 1080×1920
+};
+
+const CONFIG = {
+  mode: 'sharp',
+  duration: 18,             // Demo 6-beat cycle (scale to 45–60s for full video)
+  fps: 30,
+  bpm: 120,
+  enableShadows: true,
+  palette: {
+    bg: 0x0E131B,
+    gridMain: 0x3298FF,
+    gridSub: 0x1B2432,
+    shell: 0xC83E37,
+    metalDark: 0x3A4556,
+    metalMid: 0x7A8AA0,
+    metalLight: 0xCFD9E6,
+    accentHot: 0xFF9820,
+    accentCool: 0x3298FF,
+    outline: 0x070A0F
+  }
+};
+
+const { width: WIDTH, height: HEIGHT, label: MODE_LABEL } = PRESETS[CONFIG.mode];
+const stage = document.getElementById('stage');
+const canvas = document.getElementById('glcanvas');
+const leaderSvg = document.getElementById('leader-svg');
+stage.style.width = `${WIDTH}px`;
+stage.style.height = `${HEIGHT}px`;
+canvas.width = WIDTH;
+canvas.height = HEIGHT;
+leaderSvg.setAttribute('viewBox', `0 0 ${WIDTH} ${HEIGHT}`);
+document.getElementById('hud-mode').textContent = MODE_LABEL;
+
+function fitPreview() {
+  const scale = Math.min(window.innerWidth / WIDTH, window.innerHeight / HEIGHT) * 0.92;
+  stage.style.transform = `scale(${Math.max(1, scale)})`;
+}
+fitPreview();
+window.addEventListener('resize', fitPreview);
+
+// Build LED RPM Bar (15 LEDs) & Spectrum Analyzer (24 Bars)
+const rpmBarEl = document.getElementById('rpm-bar');
+const leds = [];
+for (let i = 0; i < 15; i++) {
+  const el = document.createElement('div');
+  el.className = 'led';
+  rpmBarEl.appendChild(el);
+  leds.push(el);
+}
+const specBarsEl = document.getElementById('spectrum-bars');
+const specBars = [];
+for (let i = 0; i < 24; i++) {
+  const el = document.createElement('div');
+  el.className = i >= 12 && i <= 19 ? 'spec-bar scream' : 'spec-bar';
+  specBarsEl.appendChild(el);
+  specBars.push(el);
+}
+
+// =============================================================================
+// 2) RENDERER, SCENE, DUAL CAMERAS (3D PERSPECTIVE + 2D ORTHO CUTAWAY)
+// =============================================================================
+const renderer = new THREE.WebGLRenderer({
+  canvas,
+  antialias: false,
+  powerPreference: 'high-performance',
+  preserveDrawingBuffer: true
+});
+renderer.setSize(WIDTH, HEIGHT, false);
+renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = CONFIG.enableShadows;
+renderer.shadowMap.type = THREE.BasicShadowMap;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(CONFIG.palette.bg);
+scene.fog = new THREE.Fog(CONFIG.palette.bg, 10, 22);
+
+const aspect = WIDTH / HEIGHT;
+const perspCam = new THREE.PerspectiveCamera(42, aspect, 0.1, 60);
+const orthoSize = 3.2;
+const orthoCam = new THREE.OrthographicCamera(
+  -orthoSize * aspect, orthoSize * aspect, orthoSize, -orthoSize, 0.1, 40
+);
+
+// =============================================================================
+// 3) THREE-POINT LIGHTING RIG
+// =============================================================================
+scene.add(new THREE.HemisphereLight(0xB8D4FF, 0x161D29, 0.9));
+
+const keyLight = new THREE.DirectionalLight(0xFFF3E0, 2.2);
+keyLight.position.set(4.5, 7.5, 5.0);
+keyLight.castShadow = CONFIG.enableShadows;
+keyLight.shadow.mapSize.set(512, 512);
+keyLight.shadow.camera.near = 1;
+keyLight.shadow.camera.far = 20;
+const shadowBounds = 4.5;
+keyLight.shadow.camera.left = -shadowBounds;
+keyLight.shadow.camera.right = shadowBounds;
+keyLight.shadow.camera.top = shadowBounds;
+keyLight.shadow.camera.bottom = -shadowBounds;
+keyLight.shadow.bias = -0.0015;
+scene.add(keyLight);
+
+const rimLight = new THREE.DirectionalLight(CONFIG.palette.accentCool, 1.5);
+rimLight.position.set(-5.0, 3.0, -4.5);
+scene.add(rimLight);
+
+// =============================================================================
+// 4) SHADER HELPERS: 3-BAND TOON + PIXEL OUTLINE + BAYER 4×4 DITHER DISSOLVE
+// =============================================================================
+function createToonGradient() {
+  const data = new Uint8Array([75, 75, 75, 255, 175, 175, 175, 255, 255, 255, 255, 255]);
+  const tex = new THREE.DataTexture(data, 3, 1, THREE.RGBAFormat);
+  tex.minFilter = THREE.NearestFilter;
+  tex.magFilter = THREE.NearestFilter;
+  tex.generateMipmaps = false;
+  tex.needsUpdate = true;
+  return tex;
+}
+const TOON_GRADIENT = createToonGradient();
+const OUTLINE_MAT = new THREE.MeshBasicMaterial({ color: CONFIG.palette.outline, side: THREE.BackSide });
+
+function makeToonPart(geometry, color, opts = {}) {
+  const mat = new THREE.MeshToonMaterial({
+    color,
+    gradientMap: TOON_GRADIENT,
+    emissive: opts.emissive ?? 0x000000,
+    emissiveIntensity: opts.emissiveIntensity ?? 0.0
+  });
+  const mesh = new THREE.Mesh(geometry, mat);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+
+  if (opts.outline !== false) {
+    const out = new THREE.Mesh(geometry, OUTLINE_MAT);
+    out.scale.setScalar(opts.outlineScale ?? 1.045);
+    mesh.add(out);
+  }
+  return mesh;
+}
+
+// Bayer 4×4 Ordered Dither Dissolve Material for Outer Shell
+const bayerUniforms = {
+  uColor: { value: new THREE.Color(CONFIG.palette.shell) },
+  uLightDir: { value: new THREE.Vector3(0.5, 0.8, 0.6).normalize() },
+  uDissolve: { value: 0.0 }
+};
+const bayerShellMat = new THREE.ShaderMaterial({
+  uniforms: bayerUniforms,
+  vertexShader: `
+    varying vec3 vNormal;
+    void main() {
+      vNormal = normalize(normalMatrix * normal);
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `,
+  fragmentShader: `
+    uniform vec3 uColor;
+    uniform vec3 uLightDir;
+    uniform float uDissolve;
+    varying vec3 vNormal;
+
+    float bayer4(vec2 p) {
+      int x = int(mod(p.x, 4.0));
+      int y = int(mod(p.y, 4.0));
+      float v = 0.0;
+      if (y == 0) {
+        if (x == 0) v = 0.0; else if (x == 1) v = 8.0; else if (x == 2) v = 2.0; else v = 10.0;
+      } else if (y == 1) {
+        if (x == 0) v = 12.0; else if (x == 1) v = 4.0; else if (x == 2) v = 14.0; else v = 6.0;
+      } else if (y == 2) {
+        if (x == 0) v = 3.0; else if (x == 1) v = 11.0; else if (x == 2) v = 1.0; else v = 9.0;
+      } else {
+        if (x == 0) v = 15.0; else if (x == 1) v = 7.0; else if (x == 2) v = 13.0; else v = 5.0;
+      }
+      return (v + 0.5) / 16.0;
+    }
+
+    void main() {
+      if (bayer4(gl_FragCoord.xy) < uDissolve) discard;
+      float ndl = dot(normalize(vNormal), uLightDir);
+      float band = ndl > 0.55 ? 1.15 : (ndl > 0.05 ? 0.8 : 0.45);
+      gl_FragColor = vec4(uColor * band, 1.0);
+    }
+  `
+});
+
+// =============================================================================
+// 5) STAGE FLOOR, GRID, SPEED LINES & STORYTELLING FX
+// =============================================================================
+const floor = new THREE.Mesh(
+  new THREE.PlaneGeometry(24, 24),
+  new THREE.MeshToonMaterial({ color: 0x0B0F16, gradientMap: TOON_GRADIENT })
+);
+floor.rotation.x = -Math.PI / 2;
+floor.position.y = -1.6;
+floor.receiveShadow = true;
+scene.add(floor);
+
+const grid = new THREE.GridHelper(14, 14, CONFIG.palette.gridMain, CONFIG.palette.gridSub);
+grid.position.y = -1.59;
+scene.add(grid);
+
+// Speed lines (visible in Hook & Climax)
+const speedLinesGroup = new THREE.Group();
+const speedLineMat = new THREE.MeshBasicMaterial({ color: 0x3298FF });
+const speedLines = [];
+for (let i = 0; i < 12; i++) {
+  const line = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, 1.8), speedLineMat);
+  const side = i % 2 === 0 ? -1 : 1;
+  line.position.set(side * (2.2 + (i % 3) * 0.7), -1.3 + (i % 4) * 0.85, -8 + i * 1.4);
+  speedLinesGroup.add(line);
+  speedLines.push(line);
+}
+scene.add(speedLinesGroup);
+
+// 3D Acoustic Wave Rings (visible in Climax)
+const acousticRings = [];
+const ringGroup = new THREE.Group();
+for (let i = 0; i < 4; i++) {
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(0.92, 1.0, 24),
+    new THREE.MeshBasicMaterial({ color: CONFIG.palette.accentHot, side: THREE.DoubleSide, transparent: true, opacity: 0 })
+  );
+  ringGroup.add(ring);
+  acousticRings.push(ring);
+}
+ringGroup.position.set(0, 0.85, 0);
+scene.add(ringGroup);
+
+// Deterministic Pixel Particles (Intake Airflow / Ignition Sparks)
+const particleCount = 18;
+const particleMesh = new THREE.InstancedMesh(
+  new THREE.BoxGeometry(0.1, 0.1, 0.1),
+  new THREE.MeshBasicMaterial({ color: CONFIG.palette.accentCool }),
+  particleCount
+);
+scene.add(particleMesh);
+const dummy = new THREE.Object3D();
+
+// =============================================================================
+// 6) MECHANISM BUILDER (Agent replaces this block with target machine)
+// =============================================================================
+function buildMechanism() {
+  const root = new THREE.Group();
+
+  // Outer Bayer-dissolving casing
+  const shell = new THREE.Mesh(new THREE.BoxGeometry(2.75, 2.3, 2.05), bayerShellMat);
+  shell.position.y = 0.85;
+
+  const base = makeToonPart(new THREE.BoxGeometry(2.3, 0.8, 1.6), CONFIG.palette.metalDark);
+  const core = makeToonPart(new THREE.CylinderGeometry(0.7, 0.7, 1.2, 10), CONFIG.palette.metalLight, {
+    emissive: 0xFF6A00,
+    emissiveIntensity: 0.0
+  });
+  core.position.y = 0.85;
+
+  const piston = makeToonPart(new THREE.CylinderGeometry(0.32, 0.32, 0.55, 8), CONFIG.palette.accentCool);
+  piston.position.set(0, 0.85, 0.55);
+
+  const top = makeToonPart(new THREE.BoxGeometry(1.75, 0.42, 1.25), CONFIG.palette.accentHot);
+  top.position.y = 1.68;
+
+  root.add(shell, base, core, piston, top);
+  scene.add(root);
+  return { root, shell, base, core, piston, top };
+}
+const parts = buildMechanism();
+
+// =============================================================================
+// 7) SHARED DETERMINISTIC TELEMETRY CURVE (Drives Visuals + HUD + Audio Sync)
+// =============================================================================
+const easeInOut = (x) => (x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2);
+const clamp01 = (x) => Math.max(0, Math.min(1, x));
+const typewriter = (text, p) => text.slice(0, Math.floor(text.length * clamp01(p)));
+
+function getTelemetry(t) {
+  // 6-Beat Demo Schedule (18s total -> 3s per beat; scale for 45–60s productions)
+  // 0-3: Hook | 3-6: Slow-Mo + Bayer | 6-9: Hero Orbit | 9-12: 2D Cutaway | 12-15: Exploded | 15-18: Climax
+  let beatId = 'hook';
+  let timeScale = 1.0;
+  let rpm = 17500;
+  let gear = 7;
+  let dissolve = 0.0;
+  let explode = 0.0;
+  let cameraMode = '3d';
+  let titleText = 'WHY DOES IT SCREAM?';
+  let titleProgress = clamp01(t / 1.2);
+
+  if (t < 3) {
+    beatId = 'hook';
+    rpm = 14000 + (t / 3) * 4000;
+    gear = t < 1.5 ? 6 : 7;
+  } else if (t < 6) {
+    beatId = 'slow_mo';
+    timeScale = 0.12;
+    dissolve = easeInOut(clamp01((t - 3.2) / 1.8));
+    rpm = 18000 - ((t - 3) / 3) * 3000;
+    titleText = 'INSIDE AT 1/10 SPEED';
+    titleProgress = clamp01((t - 3) / 1.0);
+  } else if (t < 9) {
+    beatId = 'hero';
+    timeScale = 0.3;
+    dissolve = 1.0;
+    rpm = 12000;
+    titleText = '2.4L V8 CORE';
+    titleProgress = clamp01((t - 6) / 0.9);
+  } else if (t < 12) {
+    beatId = 'cutaway';
+    cameraMode = 'cutaway';
+    timeScale = 0.25;
+    dissolve = 1.0;
+    rpm = 15000;
+    titleText = '6,000 G PISTON LOAD';
+    titleProgress = clamp01((t - 9) / 1.0);
+  } else if (t < 15) {
+    beatId = 'exploded';
+    timeScale = 0.3;
+    dissolve = 1.0;
+    explode = easeInOut(clamp01((t - 12) / 1.1));
+    rpm = 11000;
+    titleText = 'EXPLODED ASSEMBLY';
+    titleProgress = clamp01((t - 12) / 0.9);
+  } else {
+    beatId = 'climax';
+    timeScale = 1.0;
+    dissolve = 1.0;
+    explode = 1.0 - easeInOut(clamp01((t - 15) / 0.8));
+    rpm = 18000 - clamp01((t - 16.5) / 1.5) * 6000;
+    gear = rpm > 15000 ? 7 : 5;
+    titleText = '1,200 FIRINGS / SEC';
+    titleProgress = clamp01((t - 15) / 0.9);
+  }
+
+  const firingPulse = Math.pow(Math.max(0, Math.sin(t * (rpm / 600) * timeScale)), 6);
+  const gLoad = Math.round((rpm / 18000) * 6000 * (0.7 + 0.3 * Math.abs(Math.sin(t * 6))));
+  return { beatId, timeScale, rpm, gear, dissolve, explode, cameraMode, titleText, titleProgress, firingPulse, gLoad };
+}
+
+// =============================================================================
+// 8) SVG LEADER LINE + LABEL PROJECTION HELPER
+// =============================================================================
+const hudTitle = document.getElementById('hud-title');
+const hudBadge = document.getElementById('hud-badge');
+const hudTelemetry = document.getElementById('hud-telemetry');
+const gMeterEl = document.getElementById('g-meter');
+const gFillEl = document.getElementById('g-fill');
+const gValEl = document.getElementById('g-val');
+const specWrapEl = document.getElementById('spectrum-wrap');
+
+const labelDefs = [
+  { el: document.getElementById('lbl-top'),  mesh: parts.top,  dx:  92, dy: -26 },
+  { el: document.getElementById('lbl-core'), mesh: parts.core, dx: -94, dy:   0 },
+  { el: document.getElementById('lbl-base'), mesh: parts.base, dx:  96, dy:  28 }
+];
+
+function updateLeaderLines(cam, alpha) {
+  let svgHtml = '';
+  for (const item of labelDefs) {
+    item.el.style.opacity = `${alpha}`;
+    if (alpha <= 0.02) continue;
+
+    const p = new THREE.Vector3();
+    item.mesh.getWorldPosition(p);
+    p.project(cam);
+    const ax = (p.x * 0.5 + 0.5) * WIDTH;
+    const ay = (-p.y * 0.5 + 0.5) * HEIGHT;
+    const lx = Math.max(54, Math.min(WIDTH - 54, ax + item.dx));
+    const ly = Math.max(90, Math.min(HEIGHT - 100, ay + item.dy));
+    const elbowX = ax + item.dx * 0.45;
+
+    item.el.style.left = `${lx}px`;
+    item.el.style.top = `${ly}px`;
+
+    svgHtml += `
+      <polyline points="${ax},${ay} ${elbowX},${ly} ${lx},${ly}"
+        fill="none" stroke="#F4F7FA" stroke-width="1.5" opacity="${alpha}" />
+      <circle cx="${ax}" cy="${ay}" r="3" fill="#FF9820" opacity="${alpha}" />
+    `;
+  }
+  leaderSvg.innerHTML = svgHtml;
+}
+
+// =============================================================================
+// 9) DETERMINISTIC FRAME RENDERER
+// =============================================================================
+// Machine time = integral of timeScale, so speed changes never make parts jump
+const MT_STEP = 1 / 240, mtTable = [0];
+for (let i = 0; i <= CONFIG.duration / MT_STEP; i++) mtTable.push(mtTable[i] + getTelemetry(i * MT_STEP).timeScale * MT_STEP);
+const machineTime = (t) => mtTable[Math.min(mtTable.length - 1, Math.round(t / MT_STEP))];
+
+function renderAtTime(t) {
+  const tel = getTelemetry(t);
+
+  // Bayer Dither Shell Dissolve
+  bayerUniforms.uDissolve.value = tel.dissolve;
+  parts.shell.visible = tel.dissolve < 0.99;
+
+  // Exploded View & Mechanical Motion
+  parts.base.position.y = -tel.explode * 0.7;
+  parts.core.position.y = 0.85 + tel.explode * 0.25;
+  parts.top.position.y  = 1.68 + tel.explode * 1.15;
+  parts.piston.position.y = 0.85 + Math.sin(machineTime(t) * 18) * 0.38;
+
+  // Firing Pulse Glow
+  parts.core.material.emissiveIntensity = (tel.beatId === 'slow_mo' || tel.beatId === 'climax')
+    ? tel.firingPulse * 1.1 : 0.0;
+
+  // Rotation (lock front-facing in Cutaway)
+  parts.root.rotation.y = tel.cameraMode === 'cutaway' ? 0 : machineTime(t) * 1.1;
+  parts.core.rotation.y = machineTime(t) * 3.0;
+
+  // Speed Lines (Hook & Climax)
+  const showSpeed = tel.beatId === 'hook' || tel.beatId === 'climax';
+  speedLinesGroup.visible = showSpeed;
+  if (showSpeed) {
+    for (let i = 0; i < speedLines.length; i++) {
+      speedLines[i].position.z = ((t * 16 + i * 1.5) % 16) - 8;
+    }
+  }
+
+  // Pixel Particles (Cutaway & Slow-Mo)
+  const showParticles = tel.beatId === 'cutaway' || tel.beatId === 'slow_mo';
+  particleMesh.visible = showParticles;
+  if (showParticles) {
+    for (let i = 0; i < particleCount; i++) {
+      const phase = ((t * 1.4 + i / particleCount) % 1);
+      dummy.position.set(
+        -1.6 + phase * 3.2,
+        0.55 + Math.sin(phase * Math.PI * 2 + i) * 0.35,
+        0.9
+      );
+      dummy.updateMatrix();
+      particleMesh.setMatrixAt(i, dummy.matrix);
+    }
+    particleMesh.instanceMatrix.needsUpdate = true;
+  }
+
+  // 3D Acoustic Wave Rings (Climax)
+  ringGroup.visible = tel.beatId === 'climax';
+  if (tel.beatId === 'climax') {
+    for (let i = 0; i < acousticRings.length; i++) {
+      const phase = ((t * 1.8 + i / acousticRings.length) % 1);
+      const s = 0.6 + phase * 3.2;
+      acousticRings[i].scale.set(s, s, 1);
+      acousticRings[i].material.opacity = (1 - phase) * 0.85;
+    }
+  }
+
+  // Camera Choreography + Subtle Shake at High RPM
+  const activeCam = tel.cameraMode === 'cutaway' ? orthoCam : perspCam;
+  const shake = (tel.beatId === 'hook' || tel.beatId === 'climax') ? Math.sin(t * 90) * 0.04 : 0;
+  if (tel.cameraMode === 'cutaway') {
+    orthoCam.position.set(0, 0.9, 10);
+    orthoCam.lookAt(0, 0.9, 0);
+  } else {
+    perspCam.position.set(
+      Math.sin(t * 0.45) * 1.4 + shake,
+      2.3 + tel.explode * 0.85 + shake,
+      6.1 + tel.explode * 1.4
+    );
+    perspCam.lookAt(0, 0.75 + tel.explode * 0.35, 0);
+  }
+
+  // Update LED RPM Shift Bar
+  const litCount = Math.round((tel.rpm / 18000) * leds.length);
+  for (let i = 0; i < leds.length; i++) {
+    leds[i].className = 'led';
+    if (i < litCount) {
+      leds[i].classList.add(i < 7 ? 'on-green' : i < 12 ? 'on-amber' : 'on-red');
+    }
+  }
+
+  // Update Typewriter Title, Badge & Telemetry
+  hudTitle.textContent = typewriter(tel.titleText, tel.titleProgress);
+  hudBadge.style.opacity = tel.beatId === 'slow_mo' ? '1' : '0';
+  hudTelemetry.textContent = `RPM ${Math.round(tel.rpm).toLocaleString()} | GEAR ${tel.gear}`;
+
+  // Update G-Force Meter (Cutaway)
+  gMeterEl.style.opacity = tel.beatId === 'cutaway' ? '1' : '0';
+  gFillEl.style.height = `${clamp01(tel.gLoad / 6000) * 100}%`;
+  gValEl.textContent = `${tel.gLoad.toLocaleString()} G`;
+
+  // Update Frequency Spectrum Analyzer (Climax)
+  specWrapEl.style.opacity = tel.beatId === 'climax' ? '1' : '0';
+  if (tel.beatId === 'climax') {
+    for (let i = 0; i < specBars.length; i++) {
+      const peak = Math.exp(-Math.pow((i - 15) / 5.5, 2));
+      const wave = 0.55 + 0.45 * Math.sin(t * 28 + i * 1.3);
+      specBars[i].style.height = `${Math.max(8, Math.round(peak * wave * 100))}%`;
+    }
+  }
+
+  // Update SVG Leader Lines (Exploded View)
+  const labelAlpha = tel.explode > 0.6 ? clamp01((tel.explode - 0.6) / 0.25) : 0;
+  updateLeaderLines(activeCam, labelAlpha);
+
+  renderer.render(scene, activeCam);
+}
+
+// =============================================================================
+// 10) PUBLIC HOOKS FOR PLAYWRIGHT FRAME CAPTURE
+// =============================================================================
+let live = true; // the preview loop must stop once capture drives the time
+window.seekTo = (seconds) => { live = false; renderAtTime(seconds); };
+window.getMeta = () => ({
+  width: WIDTH,
+  height: HEIGHT,
+  duration: CONFIG.duration,
+  fps: CONFIG.fps,
+  bpm: CONFIG.bpm
+});
+
+// Live browser preview
+let start = performance.now();
+function loop(now) {
+  if (!live) return;
+  const t = ((now - start) / 1000) % CONFIG.duration;
+  renderAtTime(t);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

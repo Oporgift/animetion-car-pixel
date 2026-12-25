@@ -1,0 +1,35 @@
+{
+  "racing_dark": {
+    "bg_deep": "#0E131B",
+    "bg_grid": "#1B2432",
+    "metal_dark": "#3A4556",
+    "metal_mid": "#6E7C91",
+    "metal_light": "#B7C4D4",
+    "accent_primary": "#FF9820",
+    "accent_secondary": "#3298FF",
+    "alert_red": "#E8453C",
+    "text_white": "#F4F7FA"
+  },
+  "industrial_blueprint": {
+    "bg_deep": "#0B1E36",
+    "bg_grid": "#15365E",
+    "metal_dark": "#27507A",
+    "metal_mid": "#5D87B0",
+    "metal_light": "#CFE2F3",
+    "accent_primary": "#FFD166",
+    "accent_secondary": "#06D6A0",
+    "alert_red": "#EF476F",
+    "text_white": "#FFFFFF"
+  },
+  "vintage_brass": {
+    "bg_deep": "#1A1612",
+    "bg_grid": "#2D261F",
+    "metal_dark": "#6B4E2E",
+    "metal_mid": "#B88A44",
+    "metal_light": "#E6C98C",
+    "accent_primary": "#FF6B35",
+    "accent_secondary": "#4ECDC4",
+    "alert_red": "#C83E37",
+    "text_white": "#FFF8EB"
+  }
+}

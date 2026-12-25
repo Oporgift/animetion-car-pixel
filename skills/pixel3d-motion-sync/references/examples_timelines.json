@@ -1,0 +1,211 @@
+{
+  "presets": [
+    {
+      "name": "f1_v8_engine",
+      "title": "WHY F1 V8 SCREAMS AT 18,000 RPM",
+      "duration_sec": 60,
+      "bpm": 140,
+      "palette": "racing_dark",
+      "beats": [
+        {
+          "id": "hook",
+          "range_sec": [
+            0,
+            5
+          ],
+          "time_scale": 1.0,
+          "hud": "18,000 RPM | GEAR 7",
+          "audio_cue": "v8_scream_passby"
+        },
+        {
+          "id": "slow_mo",
+          "range_sec": [
+            5,
+            11
+          ],
+          "time_scale": 0.1,
+          "hud": "SLOW-MO X1/10",
+          "audio_cue": "pitch_drop_to_low_hum"
+        },
+        {
+          "id": "hero",
+          "range_sec": [
+            11,
+            16
+          ],
+          "time_scale": 0.25,
+          "hud": "2.4L NATURALLY ASPIRATED",
+          "audio_cue": "synth_bass_drop"
+        },
+        {
+          "id": "cutaway",
+          "range_sec": [
+            16,
+            31
+          ],
+          "time_scale": 0.15,
+          "hud": "6,000 G PISTON LOAD",
+          "audio_cue": "piston_tick_sync"
+        },
+        {
+          "id": "exploded",
+          "range_sec": [
+            31,
+            43
+          ],
+          "time_scale": 0.3,
+          "hud": "LEADER LINES: CAM / VALVE / CRANK",
+          "audio_cue": "snap_per_part"
+        },
+        {
+          "id": "climax",
+          "range_sec": [
+            43,
+            60
+          ],
+          "time_scale": 1.0,
+          "hud": "SPECTRUM 10Hz-2500Hz",
+          "audio_cue": "full_v8_scream_fade"
+        }
+      ]
+    },
+    {
+      "name": "wankel_rotary_engine",
+      "title": "NO PISTONS. ONLY ONE SPINNING TRIANGLE.",
+      "duration_sec": 45,
+      "bpm": 128,
+      "palette": "industrial_blueprint",
+      "beats": [
+        {
+          "id": "hook",
+          "range_sec": [
+            0,
+            4
+          ],
+          "time_scale": 1.0,
+          "hud": "9,000 RPM | 3 CHAMBERS",
+          "audio_cue": "rotary_brap_rev"
+        },
+        {
+          "id": "slow_mo",
+          "range_sec": [
+            4,
+            9
+          ],
+          "time_scale": 0.12,
+          "hud": "SLOW-MO X1/8",
+          "audio_cue": "time_warp_down"
+        },
+        {
+          "id": "hero",
+          "range_sec": [
+            9,
+            14
+          ],
+          "time_scale": 0.25,
+          "hud": "EPITROCHOID HOUSING",
+          "audio_cue": "beat_drop"
+        },
+        {
+          "id": "cutaway",
+          "range_sec": [
+            14,
+            26
+          ],
+          "time_scale": 0.2,
+          "hud": "INTAKE / COMPRESS / IGNITE / EXHAUST",
+          "audio_cue": "4_phase_chime"
+        },
+        {
+          "id": "exploded",
+          "range_sec": [
+            26,
+            35
+          ],
+          "time_scale": 0.3,
+          "hud": "APEX SEAL / ROTOR / E-SHAFT",
+          "audio_cue": "mechanical_pop"
+        },
+        {
+          "id": "climax",
+          "range_sec": [
+            35,
+            45
+          ],
+          "time_scale": 1.0,
+          "hud": "REAL TIME | 1:3 GEAR RATIO",
+          "audio_cue": "rotary_redline_outro"
+        }
+      ]
+    },
+    {
+      "name": "watch_escapement",
+      "title": "HOW GEARS MEASURE ONE EXACT SECOND",
+      "duration_sec": 30,
+      "bpm": 100,
+      "palette": "vintage_brass",
+      "beats": [
+        {
+          "id": "hook",
+          "range_sec": [
+            0,
+            3
+          ],
+          "time_scale": 1.0,
+          "hud": "28,800 VPH | 4 Hz",
+          "audio_cue": "loud_tick_tock"
+        },
+        {
+          "id": "slow_mo",
+          "range_sec": [
+            3,
+            7
+          ],
+          "time_scale": 0.1,
+          "hud": "SLOW-MO X1/10",
+          "audio_cue": "tick_pitch_drop"
+        },
+        {
+          "id": "hero",
+          "range_sec": [
+            7,
+            11
+          ],
+          "time_scale": 0.2,
+          "hud": "SWISS LEVER ESCAPEMENT",
+          "audio_cue": "ambient_pulse"
+        },
+        {
+          "id": "cutaway",
+          "range_sec": [
+            11,
+            20
+          ],
+          "time_scale": 0.15,
+          "hud": "PALLET FORK & BALANCE WHEEL",
+          "audio_cue": "crisp_metronome"
+        },
+        {
+          "id": "exploded",
+          "range_sec": [
+            20,
+            26
+          ],
+          "time_scale": 0.25,
+          "hud": "SPRING / WHEEL / JEWEL",
+          "audio_cue": "brass_click"
+        },
+        {
+          "id": "climax",
+          "range_sec": [
+            26,
+            30
+          ],
+          "time_scale": 1.0,
+          "hud": "REAL TIME | \u00b12 SEC/DAY",
+          "audio_cue": "tick_fade_out"
+        }
+      ]
+    }
+  ]
+}

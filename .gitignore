@@ -1,0 +1,43 @@
+# OS & Editor
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.vscode/
+.idea/
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Node.js
+node_modules/
+npm-debug.log*
+yarn-error.log*
+.pnpm-store/
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+
+# Generated clips, renders, and temporary media
+output/
+clips/
+renders/
+projects/
+*.mp4
+*.mov
+*.mkv
+*.webm
+*.wav
+*.mp3
+*.m4a
+
+# Keep bundled royalty-free SFX library & skill assets
+!skills/sound-effects/library/*.wav
+!skills/animation-styles/media/thumbs/**

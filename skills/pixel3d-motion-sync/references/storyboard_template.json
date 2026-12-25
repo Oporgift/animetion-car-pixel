@@ -1,0 +1,123 @@
+{
+  "meta": {
+    "resolution_mode": "sharp",
+    "resolution_logical": [
+      360,
+      640
+    ],
+    "resolution_output": [
+      1080,
+      1920
+    ],
+    "fps": 30,
+    "duration_sec": 60,
+    "bpm": 120,
+    "palette": "racing_dark"
+  },
+  "beats": [
+    {
+      "id": "hook",
+      "range_sec": [
+        0,
+        5
+      ],
+      "camera_mode": "3d_perspective",
+      "time_scale": 1.0,
+      "fx": [
+        "speed_lines",
+        "camera_shake"
+      ],
+      "hud": [
+        "title_typewriter",
+        "led_rpm_bar",
+        "telemetry_counter"
+      ],
+      "audio_cue": "signature_sfx_build_up"
+    },
+    {
+      "id": "slow_mo_transition",
+      "range_sec": [
+        5,
+        11
+      ],
+      "camera_mode": "3d_perspective",
+      "time_scale": 0.1,
+      "fx": [
+        "bayer_dither_dissolve",
+        "firing_pulse_glow"
+      ],
+      "hud": [
+        "slow_mo_badge_1_10"
+      ],
+      "audio_cue": "pitch_drop_sub_boom"
+    },
+    {
+      "id": "isolated_3d_hero",
+      "range_sec": [
+        11,
+        16
+      ],
+      "camera_mode": "3d_perspective",
+      "time_scale": 0.25,
+      "fx": [
+        "rim_light_orbit"
+      ],
+      "hud": [],
+      "audio_cue": "music_beat_drop"
+    },
+    {
+      "id": "cutaway_physics",
+      "range_sec": [
+        16,
+        31
+      ],
+      "camera_mode": "2d_orthographic_cutaway",
+      "time_scale": 0.2,
+      "fx": [
+        "intake_particles",
+        "ignition_flash"
+      ],
+      "hud": [
+        "g_force_meter",
+        "short_caption_typewriter"
+      ],
+      "audio_cue": "rhythmic_pulse_sync"
+    },
+    {
+      "id": "exploded_view",
+      "range_sec": [
+        31,
+        43
+      ],
+      "camera_mode": "3d_perspective",
+      "time_scale": 0.3,
+      "fx": [
+        "eased_layer_separation"
+      ],
+      "hud": [
+        "svg_leader_lines_labels"
+      ],
+      "audio_cue": "mechanical_snap_per_layer"
+    },
+    {
+      "id": "realtime_climax_outro",
+      "range_sec": [
+        43,
+        60
+      ],
+      "camera_mode": "3d_perspective",
+      "time_scale": 1.0,
+      "fx": [
+        "acoustic_wave_rings",
+        "firing_pulse_glow",
+        "speed_lines"
+      ],
+      "hud": [
+        "frequency_spectrum_bar",
+        "led_rpm_bar",
+        "decel_counter"
+      ],
+      "audio_cue": "full_sfx_plus_music_fade"
+    }
+  ]
+}

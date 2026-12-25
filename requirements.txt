@@ -1,0 +1,7 @@
+# Core Python dependencies for pixel_engine, thai-pixel-font, sound-design, and pixel3d-motion-sync
+numpy>=1.26.0
+pillow>=10.0.0
+scipy>=1.11.0
+uharfbuzz>=0.39.0
+freetype-py>=2.4.0
+pyxel>=2.0.0
