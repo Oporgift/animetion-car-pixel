@@ -16,8 +16,8 @@
 
 ### ขั้นตอนติดตั้ง
 ```bash
-git clone https://github.com/Oporgift/Oporgift.github.io.git animation-skills
-cd animation-skills
+git clone https://github.com/Oporgift/animetion-car-pixel.git animetion-car-pixel
+cd animetion-car-pixel
 
 # 1) ติดตั้งครบชุด: ลิงก์ Skill ทั้ง 30 ตัว + สร้าง Python .venv + ตั้งค่า kit/ (Three.js & Playwright)
 chmod +x install.sh
